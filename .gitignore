@@ -1,3 +1,20 @@
-.vs/ 
-x64/ 
-*.vcxproj.user 
+# Visual Studio & C++ build outputs
+.vs/
+x64/
+x86/
+Debug/
+Release/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.user
+
+# vcpkg installed packages (vcpkg.json is still kept)
+vcpkg_installed/
+**/vcpkg_installed/
+
+# Python cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
