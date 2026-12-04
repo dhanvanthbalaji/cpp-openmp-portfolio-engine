@@ -17,8 +17,10 @@ This is a high-performance C++20 Markowitz financial optimization engine built f
 | **LAPACK LU (`dgetrf`)** | — | — | — | `56.48` / `6.45` | **`80.04`** ($M = 3317$) |
 
 > *Environment: Python 3.12.11 (`MSVC v.1943 64 bit (AMD64)`), evaluated across up to `16` threads and matrix sizes up to $M = 4321$.*
+> This is taken from `benchmark-v1`.
 
 ---
+
 ## Repository Structure
 
 ```text
