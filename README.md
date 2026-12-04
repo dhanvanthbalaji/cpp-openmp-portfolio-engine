@@ -5,7 +5,7 @@ This is a high-performance C++20 Markowitz financial optimization engine built f
 
 ### Headline Benchmark Summary (`Benchmakrig_graphs.py` Output)
 
-| Solver Kernel | Stage 1 Median / IQR (GFLOP/s) | Stage 2 Median / IQR (GFLOP/s) | Stage 3 Median / IQR (GFLOP/s) | Stage 4 Median / IQR (GFLOP/s) | Peak Throughput (GFLOP/s) |
+| Solver Kernel | Stage 1 Median / IQR (GFLOP/s) | Stage 2 Median / IQR (GFLOP/s) | Stage 3 Median / IQR (1–16 Threads, GFLOP/s) | Stage 4 Median / IQR (GFLOP/s) | Peak Throughput (GFLOP/s) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Parallel Blocked Cholesky** | `10.23` / `1.08` | `16.88` / `2.30` | `17.00` / `2.84` | `17.59` / `6.35` | **`22.49`** ($M = 2487$) |
 | **Parallel Blocked LU** | `9.59` / `1.15` | `9.82` / `1.62` | `11.65` / `0.30` | `12.01` / `0.36` | **`14.10`** ($M = 3317$) |
@@ -52,13 +52,18 @@ This is a high-performance C++20 Markowitz financial optimization engine built f
 ### How the Whole Pipeline Connects
 * **Full Portfolio Solve (`Solvers.cpp` & `Common_algebraic_formulas.cpp`):** The matrix is first sent into the Cholesky or LU solvers, then once solved, the resultant matrix is first sent to the forward substitution and then into the backward substitution (later once we start creating the platform we will normalize, as we wanted to solve for the proper simple backward error with $b = 1$).
 * **C++ to Python Bridge (`engine.cpp`):** We saved the data required for analysis like thread no, matrix size, block_size, Type, residuals, and such related parameters into an initializer list, which is returned and then wrapped in a 2D vector (3D across runs in Python) for all subruns in a single run across all stages via pybind11.
+
 ---
+
 
 ## 2. How the Benchmarking Works & Results
 
-* **Fair Testing Rules (`Benchmark.cpp` & `engine_benchmarking_py.py`):** The benchmarking took approximately a little over 1 1/2 hours to complete, which included running the C++ run 13 times in Python using pybind11 (with a 0.05s cooldown between runs).
+* **Fair Testing Rules (`Benchmark.cpp` & `engine_benchmarking_py.py`):** 
+  * The benchmarking took around 2 hours 33 minutes to complete, which included running the C++ run 13 times in Python using pybind11 (with a 0.05s cooldown between runs).
+  * The benchmarking was done without a fixed seed for `std::random` to show how well the engine performs in any combination of numbers which has no relation in picking those random numbers.
+  * The first run was taken as a warm-up test run, then the other 12 runs was what was benchmarked. 
   * This was done on High Performance mode on a computer having an Intel Core i5. Note that the computer and charger, which was plugged in to preserve charge, were very hot by the end.
-  * Then it was automatically saved as a CSV. Later in pandas, it was cleaned and preprocessed (it came without any `np.nan`, which is great)—dropping the first run as a warm-up and verifying backward error < `1e-12`—to find median and IQR, and also if required due to the deviations set across matrix size in Stages 2 and 4, it was binned and then the former were calculated.
+  * Then it was automatically saved as a CSV. Later in pandas, it was cleaned and preprocessed (it came without any `np.nan`, which is great)—dropping the first run as a warm-up and verifying backward error < `1e-12`—to find median and IQR (The IQR is shown as a band on the median line stretching from `(median + IQR/2.0)` to `(median - IQR/2.0)`, and also if required due to the deviations set across matrix size in Stages 2 and 4, it was binned and then the former were calculated).
 
 ### Stage 1 — Testing Different Tile (Block) Sizes
 <p float="left">
@@ -80,7 +85,7 @@ This is a high-performance C++20 Markowitz financial optimization engine built f
   <img src="Three_B_chart.png" width="49%" alt="LU Thread Scaling" />
 </p>
 
-* Going from 1 to 16 threads, both Parallel Blocked solvers keep getting faster, while Parallel Unblocked LU stops scaling after a few threads and Parallel Unblocked Cholesky stays flat.
+* Going from 1 to 16 threads, both Parallel Blocked solvers keep getting faster, while Parallel Unblocked LU stops scaling after a few threads and Parallel Unblocked Cholesky actually gets slower as threads increase.
 ### Stage 4 — Our Engine vs. LAPACK (Industry Standard)
 <p float="left">
   <img src="Four_A_chart.png" width="49%" alt="LAPACK vs LU Engine" />
@@ -88,11 +93,13 @@ This is a high-performance C++20 Markowitz financial optimization engine built f
 </p>
 
 * Against OpenBLAS LAPACK, Parallel Blocked LU gets around 20% of LAPACK's speed, while Parallel Blocked Cholesky gets around half of LAPACK's speed and even beats it on a few runs.
+
 ---
+
 
 ## 3. How to Build & Run
 
-1. **Compile `engine.pyd` (`Release | x64`):** Open `ASSIGNMENT_1_VAR.slnx` in Visual Studio (`MSVC` with `/std:c++20`, `/O2`, `/openmp`, and `vcpkg` OpenBLAS + `pybind11` dependencies) and build the solution.
+1. **Compile `engine.pyd` (`Release | x64`):** Open `ASSIGNMENT_1_VAR.slnx` in Visual Studio (MSVC with `/std:c++20`, `/O2`, `/openmp`, and `pybind11`) and build the solution. Note that OpenBLAS needs to be installed at `C:\OpenBLAS`.
 2. **Run Benchmarks & Clean Data (Optional — cleaned CSVs are already included):**
    ```bash
    python engine_benchmarking_py.py
