@@ -64,6 +64,7 @@ This is a high-performance C++20 Markowitz financial optimization engine built f
   * The first run was taken as a warm-up test run, then the other 12 runs was what was benchmarked. 
   * This was done on High Performance mode on a computer having an Intel Core i5. Note that the computer and charger, which was plugged in to preserve charge, were very hot by the end.
   * Then it was automatically saved as a CSV. Later in pandas, it was cleaned and preprocessed (it came without any `np.nan`, which is great)—dropping the first run as a warm-up and verifying backward error < `1e-12`—to find median and IQR (The IQR is shown as a band on the median line stretching from `(median + IQR/2.0)` to `(median - IQR/2.0)`, and also if required due to the deviations set across matrix size in Stages 2 and 4, it was binned and then the former were calculated).
+  * Note that runs 9 and 10 are slower outliers because the thread count set at the end of Stage 4 carried over into the start of the next run, and we kept them in the dataset
 
 ### Stage 1 — Testing Different Tile (Block) Sizes
 <p float="left">
