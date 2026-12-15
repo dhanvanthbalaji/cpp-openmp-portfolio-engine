@@ -1,7 +1,8 @@
 #include<vector>
 #include<omp.h>
 #include<string>
-#include "Benchmarking.hpp"
+#include "pipeline.hpp"
+#include "benchmarking.hpp"
 #include "engine.hpp"
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
@@ -25,4 +26,5 @@ PYBIND11_MODULE(engine, cpp_engine)
 			.def_readonly("no_of_threads", &BenchMarkStruct::no_of_threads)
 			.def_readonly("residuals", &BenchMarkStruct::residuals);
 	cpp_engine.def("Benchmarkingsuite", &Benchmark_executor_suite, pybind11::arg("no_of_times") = 10);
+	cpp_engine.def("find_finan_preprocessed", &find_finan_proccessed);
 }

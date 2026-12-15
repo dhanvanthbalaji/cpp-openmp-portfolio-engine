@@ -3,8 +3,9 @@
 #include<vector>
 #include<cmath>
 #include "engine.hpp"
+#include "pipeline.hpp"
 void normalization(std::vector<double>& unnorm_vector, int M);
-std::vector<double> find_finan_proccessed(int N, int M, std::vector<double>& portfolio)
+std::vector<double> find_finan_proccessed(int N, int M, std::vector<double> portfolio)
 {
 	if (N <= 0 || M <= 0)
 	{

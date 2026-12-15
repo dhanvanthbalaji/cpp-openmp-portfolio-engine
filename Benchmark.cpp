@@ -13,7 +13,7 @@
 #include <complex>
 #include <lapacke.h>
 #include<cblas.h>
-#include "Benchmarking.hpp"
+#include "benchmarking.hpp"
 #include "engine.hpp"
 #include<stdexcept>
 
