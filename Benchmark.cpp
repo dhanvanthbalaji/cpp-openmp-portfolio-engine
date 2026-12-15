@@ -7,31 +7,16 @@
 #include<iomanip>
 #include<cfloat>
 #include<algorithm>
+#define lapack_complex_float std::complex<float>
+#define lapack_complex_double std::complex<double>
 #define LAPACK_COMPLEX_CPP
 #include <complex>
 #include <lapacke.h>
 #include<cblas.h>
-/*2024BCS0012 Dhanvanth Balaji*/
-struct BenchMarkStruct
-{
-    std::string Type; /*Blocked(LU/Cholesky)/Unblocked/(LU/Cholesky)*/
-    double time;
-    int M;
-    int block_size;
-    int no_of_threads;
-    double residuals;
-};
-BenchMarkStruct python_transferer(const std::string &type, double duration, int M, int size_of_block, int threads_no, double residual)
-{
-    BenchMarkStruct entry;
-    entry.Type = type;
-    entry.time = duration;
-    entry.M = M;
-    entry.block_size = size_of_block;
-    entry.no_of_threads = threads_no;
-    entry.residuals = residual;
-    return entry;
-}
+#include "Benchmarking.hpp"
+#include "engine.hpp"
+#include<stdexcept>
+
 inline void omp_cooldown_period(double seconds = 0.05)
 {
     double starter_1 = omp_get_wtime();
@@ -40,24 +25,24 @@ inline void omp_cooldown_period(double seconds = 0.05)
         #pragma omp flush
     }
 }
-std::vector<double> Serial_LU(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& U_mat, std::vector<double>& B, int M);
-std::vector<double> Parallel_UB_LU(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& U_mat, std::vector<double>& B, int M);
-std::vector<double> Parallel_Blocked_LU(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& U_mat, std::vector<double>& B, int M, int block_size);
-std::vector<double> Serial_Cholesky(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& L_mat_transpo, std::vector<double>& B, int M);
-std::vector<double> Parallel_UB_Cholesky(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& L_mat_transpo, std::vector<double>& B, int M);
-std::vector<double> Parallel_Blocked_Cholesky(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& L_mat_transpo, int block_size, std::vector<double>& B, int M);
-std::vector<double> covariance_matrix_calc_par(std::vector<double>& finan_matrix, int M, int N);
-std::vector<double> covariance_matrix_calc(std::vector<double>& finan_matrix, int M, int N);
-void empty_creation(std::vector<double>& L_mat, int M);
+
 
 /*--------------------------------------------------------MATRIX CREATION---------------------------------------------------------------------------------------------------*/
 void define_random_finan_mat(std::vector<double>& finan_matrix, int M, int N)
 {
-    if (N <= M)
+    if (N < 2 || M <= 0)
     {
-        std::cerr << "For the ideal testing of the Algorthims involved we require N > M for the reasoming that it has to be a SPD matrix\n";
-        return;
+        throw std::invalid_argument("Error: Either the number of days per assets are lesser than 2 or there is a no/negative number of assets!\n");
     }
+    else if (finan_matrix.size() != static_cast<size_t>(N) * static_cast<size_t>(M))
+    {
+        throw std::invalid_argument("The Matrix dimensions do not match the number of assets and its possible combinations\n");
+    }
+    else if (N <= M)
+    {
+        throw std::invalid_argument("The number of periods musy be strictly greater than the number of assets in the portfolio\n");
+    }
+    else {}
     std::random_device rd;
     std::default_random_engine engine(rd());
     std::student_t_distribution<double> dist(4.0);
@@ -74,13 +59,33 @@ void define_random_finan_mat(std::vector<double>& finan_matrix, int M, int N)
 }
 void B_matrix(std::vector<double>& new_vector, int M)
 {
+    if(M <= 0)
+    {
+        throw std::invalid_argument("The number of assets cannot be 0/negative in size otherwise it is impossible to cretae an optimal portfolio\n");
+    }
+    else if (new_vector.size() != static_cast<size_t>(M))
+    {
+        throw std::invalid_argument("The Matrix dimensions do not match the number of assets and its possible combinations\n");
+    }
     for (int i = 0; i < M; i++)
     {
-        new_vector[i] = 1;
+        new_vector[i] = 1.0;
     }
 }
 double compute_infinite_backward_error(std::vector<double>& covar_mat, std::vector<double>& X, int M)
 {
+    if (M <= 0)
+    {
+        throw std::invalid_argument("The number of assets cannot be 0/negative in size otherwise it is impossible to cretae an optimal portfolio\n");
+    }
+    else if (covar_mat.size() != static_cast<size_t>(M) * static_cast<size_t>(M))
+    {
+        throw std::invalid_argument("The Matrix dimensions do not match the number of assets and its possible combinations\n");
+    }
+    else if (X.size() != static_cast<size_t>(M))
+    {
+        throw std::invalid_argument("The Matrix dimensions do not match the number of assets and its possible combinations\n");
+    }
     double max = 0.0;
     for (int j = 0; j < M; j++)
     {
@@ -106,9 +111,17 @@ double compute_infinite_backward_error(std::vector<double>& covar_mat, std::vect
     for (int j = 0; j < M; j++)
     {
         double t = std::abs(X[j]);
+        if (!std::isfinite(t))
+        {
+            throw std::runtime_error("Non-finite entry encountered in solution vector X\n");
+        }
         max_2 = std::max(max_2, t);
     }
     double infinite_backward_error = max / ((max_2*max_1) + 1.0);
+    if (!std::isfinite(infinite_backward_error))
+    {
+        throw std::runtime_error("The value that is being calulated as infinite backward error is not finite (i.e. it has exploded to a large value)\n");
+    }
     return infinite_backward_error;
 }
 
@@ -581,6 +594,10 @@ std::vector<std::vector<BenchMarkStruct>> benchmarking_run_funct()
         double LAPACK_start_time = omp_get_wtime();
         lapack_int info_lu = LAPACKE_dgesv(LAPACK_ROW_MAJOR, deviated_M_new, 1, LAPACK_tester.data(), deviated_M_new, ipiv.data(), LAPACK_B.data(), 1);
         double LAPACK_end_time = omp_get_wtime();
+        if (info_lu != 0)
+        {
+            throw std::runtime_error("Error: the return value is = " + std::to_string(info_lu) + " for the LAPACKE_dgesv()\n");
+        }
         Result_4.push_back(python_transferer("LAPACK LU Method", (LAPACK_end_time - LAPACK_start_time), deviated_M_new,-1 ,opt_thread_num_LU , compute_infinite_backward_error(tester_stage_4_complete, LAPACK_B, deviated_M_new)));
 
         std::vector<double> LAPACK_testerC(static_cast<size_t>(deviated_M_newC) * deviated_N_newC);
@@ -608,6 +625,10 @@ std::vector<std::vector<BenchMarkStruct>> benchmarking_run_funct()
         double LAPACK_start_timeC = omp_get_wtime();
         lapack_int info_C = LAPACKE_dposv(LAPACK_ROW_MAJOR, 'L', deviated_M_newC, 1, LAPACK_testerC.data(), deviated_M_newC, LAPACK_BC.data(), 1);
         double LAPACK_end_timeC = omp_get_wtime();
+        if (info_C != 0)
+        {
+            throw std::runtime_error("Error: the return value is = " + std::to_string(info_C) +  " for the LAPACKE_dposv()\n");
+        }
         Result_4.push_back(python_transferer("LAPACK Cholesky Method", (LAPACK_end_timeC - LAPACK_start_timeC), deviated_M_newC, -1,opt_thread_num_Cholesky, compute_infinite_backward_error(LAPACK_copy, LAPACK_BC, deviated_M_newC)));
         omp_cooldown_period();
     }

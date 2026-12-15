@@ -24,10 +24,10 @@ std::vector<double> covariance_matrix_calc_par(std::vector<double>& finan_matrix
 int LU_Decomposition(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& U_mat, std::vector<double>& B, int M);
 
 /*parallel LU Unblocked*/
-int LU_Decomposition_Unblocked_par(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& U_mat, std::vector<double>& B, int M);
+void LU_Decomposition_Unblocked_par(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& U_mat, std::vector<double>& B, int M);
 
 /*parallel LU Blocked*/
-int LU_Decomposition_par(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& U_mat, std::vector<double>& B, int M, int start, int end);
+void LU_Decomposition_par(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& U_mat, std::vector<double>& B, int M, int start, int end);
 void tiling_LU_Decomposition(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& U_mat, std::vector<double>& B, int M, int block_size);
 
 /*Serial Cholesky Prerequistes*/
@@ -44,7 +44,7 @@ void Cholesky_Decomposition_Par(std::vector<double>& covar_mat, std::vector<doub
 
 /*Blocked Parallel Cholesky*/
 void CCholesky_Decomposition(std::vector<double>& covar_mat, std::vector<double>& L_mat, int M, int start, int end);
-void tiler_CCholesky(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& L_mat_transpo, int& block_size, int M);
+void tiler_CCholesky(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& L_mat_transpo, int block_size, int M);
 
 /*Solver files*/
 std::vector<double> Serial_LU(std::vector<double>& covar_mat, std::vector<double>& L_mat, std::vector<double>& U_mat, std::vector<double>& B, int M)
