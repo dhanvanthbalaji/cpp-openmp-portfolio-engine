@@ -1,7 +1,7 @@
 # Parallel Cache-Blocked C++20 / OpenMP Engine for Markowitz Portfolio Analysis
 *Covariance Construction, Tiled LU & Cholesky Solvers and LAPACK Benchmarks*
 
-This is a high-performance C++20 Markowitz financial optimization engine built for the purpose of a full financial engine. The engine starts by constructing a sample financial covariance matrix ($\Sigma$) across large asset universes from heavy-tailed Student-$t$ asset returns. It then solves $\Sigma \tilde{w} = \mathbf{1}$ for Global Minimum-Variance (GMV) portfolio weights using OpenMP tiled Cholesky and LU decomposition linear algebra solvers. Finally it is benchmarked against a few other algorithms including serial, non-tiled alternatives and the LAPACK LU and Cholesky linear algebraic solvers using pybind11 to connect Python and C++20.
+This is a high-performance C++20 Markowitz portfolio optimization engine, built as the numerical core of a larger financial engine. The engine starts by constructing a sample financial covariance matrix ($\Sigma$) across large asset universes from heavy-tailed Student-$t$ asset returns. It then solves $\Sigma \tilde{w} = \mathbf{1}$ for Global Minimum-Variance (GMV) portfolio weights using OpenMP tiled Cholesky and LU decomposition linear algebra solvers. Finally it is benchmarked against a few other algorithms including serial, non-tiled alternatives and the LAPACK LU and Cholesky linear algebraic solvers using pybind11 to connect Python and C++20.
 
 ### Headline Benchmark Summary (`Benchmakrig_graphs.py` Output)
 
@@ -55,7 +55,7 @@ This is a high-performance C++20 Markowitz financial optimization engine built f
 - **Parallel Tiled (Cache-Blocked) Solvers:** For better cache locality, we used a blocking/tiling technique where we do this in row-major form (Note: which is the inverse of OpenBLAS LAPACK, where it is done column-wise), breaking a lot of data dependencies. Then we found the commonness as we spread that through the row to reduce computation significantly, and as we used this to break more data dependencies while making the answer correct, we were able to significantly improve the speed.
 
 ### How the Whole Pipeline Connects
-- **Full Portfolio Solve (`Solvers.cpp`, `Common_algebraic_formulas.cpp` & `pipeline.cpp`):** The matrix is first sent into the Cholesky or LU solvers, then once solved, the resultant matrix is first sent to the forward substitution and then into the backward substitution (later once we start creating the platform we will normalize, as we wanted to solve for the proper simple backward error with $b = 1$).
+- **Full Portfolio Solve (`Solvers.cpp`, `Common_algebraic_formulas.cpp` & `pipeline.cpp`):** The matrix is first sent into the Cholesky or LU solvers, then once solved, the resultant matrix is first sent to the forward substitution and then into the backward substitution. `pipeline.cpp` then normalizes the result into GMV weights (the benchmarks use the raw $b = \mathbf{1}$ solve, so the backward error is measured on the plain linear system).
 - **C++ to Python Bridge (`engine.cpp` & `example.py`):** We saved the data required for analysis like thread no, matrix size, block_size, Type, residuals, and such related parameters into an initializer list, which is returned and then wrapped in a 2D vector (3D across runs in Python) for all subruns in a single run across all stages via pybind11, alongside `find_finan_processed` for direct portfolio weight computation.
 
 ---
@@ -68,7 +68,7 @@ This is a high-performance C++20 Markowitz financial optimization engine built f
   - The first run was taken as a warm-up test run, then the other 12 runs was what was benchmarked. 
   - This was done on High Performance mode on a computer having an Intel Core i5. Note that the computer and charger, which was plugged in to preserve charge, were very hot by the end.
   - Then it was automatically saved as a CSV. Later in pandas, it was cleaned and preprocessed (it came without any `np.nan`, which is great)—dropping the first run as a warm-up and verifying backward error < `1e-12`—to find median and IQR (The IQR is shown as a band on the median line stretching from `(median + IQR/2.0)` to `(median - IQR/2.0)`, and also if required due to the deviations set across matrix size in Stages 2 and 4, it was binned and then the former were calculated).
-  - Note that runs 9 and 10 are slower outliers because the thread count set at the end of Stage 4 carried over into the start of the next run, and we kept them in the dataset (It effect Stages 1 and 2).
+  - Note that runs 9 and 10 are slower outliers because the thread count set at the end of Stage 4 carried over into the start of the next run, and we kept them in the dataset (It affects Stages 1 and 2).
 
 ### Stage 1 — Testing Different Tile (Block) Sizes
 <p float="left">
@@ -100,7 +100,7 @@ This is a high-performance C++20 Markowitz financial optimization engine built f
   <img src="Four_B_chart.png" width="49%" alt="LAPACK vs Cholesky Engine" />
 </p>
 
-- Against OpenBLAS LAPACK, Parallel Blocked LU gets around 20% of LAPACK's speed, while Parallel Blocked Cholesky gets around half of LAPACK's speed and even beats it on a few runs.
+- Against OpenBLAS LAPACK, Parallel Blocked LU gets around 20% of LAPACK's speed, while Parallel Blocked Cholesky gets around half of LAPACK's speed and even beats it on a few runs (LAPACK Cholesky's spread is very wide, with an IQR larger than its median, so this comparison is noisy).
 
 ---
 
