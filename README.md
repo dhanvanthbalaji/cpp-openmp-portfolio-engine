@@ -5,7 +5,7 @@ This is a high-performance C++20 Markowitz portfolio optimization engine, built 
 
 ### Headline Benchmark Summary (`Benchmakrig_graphs.py` Output)
 
-| Solver Kernel | Stage 1 Median / IQR (GFLOP/s) | Stage 2 Median / IQR (GFLOP/s) | Stage 3 Median / IQR (1–16 Threads, GFLOP/s) | Stage 4 Median / IQR (GFLOP/s) | Peak Throughput (GFLOP/s) |
+| Solver Kernel | Stage 1 Median / IQR (GFLOP/s) | Stage 2 Median / IQR (GFLOP/s) | Stage 3 Median / IQR (Peak Thread Count, GFLOP/s) | Stage 4 Median / IQR (GFLOP/s) | Peak Throughput (GFLOP/s) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Parallel Blocked Cholesky** | `10.23` / `1.08` | `16.88` / `2.30` | `17.00` / `2.84` | `17.59` / `6.35` | **`22.49`** ($M = 2487$) |
 | **Parallel Blocked LU** | `9.59` / `1.15` | `9.82` / `1.62` | `11.65` / `0.30` | `12.01` / `0.36` | **`14.10`** ($M = 3317$) |
@@ -16,7 +16,7 @@ This is a high-performance C++20 Markowitz portfolio optimization engine, built 
 | **LAPACK Cholesky (`dpotrf`)** | — | — | — | `27.17` / `45.45` | **`72.34`** ($M = 4321$) |
 | **LAPACK LU (`dgetrf`)** | — | — | — | `56.48` / `6.45` | **`80.04`** ($M = 3317$) |
 
-> *Environment: Python 3.12.11 (`MSVC v.1943 64 bit (AMD64)`), evaluated across up to `16` threads and matrix sizes up to $M = 4321$.*
+> > *Environment: Python 3.12.11 (`MSVC v.1943 64 bit (AMD64)`), evaluated across up to `16` threads and matrix sizes up to `M = 4678`. Taken from `benchmark-v1`. Stage 2 and Stage 4 report each kernel's peak-performing bin; Stage 3 reports each kernel's peak thread count (`16` for Blocked Cholesky/LU, `12` for Unblocked LU, `1` for Unblocked Cholesky and Serial).*
 > This is taken from `benchmark-v1`.
 
 ---
