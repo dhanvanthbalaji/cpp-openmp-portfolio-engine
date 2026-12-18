@@ -33,7 +33,7 @@ This is a high-performance C++20 Markowitz portfolio optimization engine, built 
 ├── Solvers.cpp                                 # End-to-end linear solve pipelines (factorization + substitution)
 ├── Benchmark.cpp                               # 4-stage benchmark harness, Student-t SPD generator & backward error
 ├── engine.cpp                                  # pybind11 module exposing the C++20 solvers & pipeline to Python (engine.pyd)
-├── example.py                                  # Quick-start Python script to compute GMV weights from sample or CSV returns
+├── example.py                                  # Quick-start Python script generating random Student-t returns to compute GMV weights
 ├── engine/vcpkg.json                           # vcpkg manifest for OpenBLAS & pybind11 dependencies
 ├── engine_benchmarking_py.py                   # Runs the 13-iteration benchmark sweep with OpenMP core pinning
 ├── Benchmarking_cleaning_and_preproccesing.py  # Warm-up removal, residual validation & GFLOP/s preprocessing
@@ -56,7 +56,7 @@ This is a high-performance C++20 Markowitz portfolio optimization engine, built 
 
 ### How the Whole Pipeline Connects
 - **Full Portfolio Solve (`Solvers.cpp`, `Common_algebraic_formulas.cpp` & `pipeline.cpp`):** The matrix is first sent into the Cholesky or LU solvers, then once solved, the resultant matrix is first sent to the forward substitution and then into the backward substitution. `pipeline.cpp` then normalizes the result into GMV weights (the benchmarks use the raw $b = \mathbf{1}$ solve, so the backward error is measured on the plain linear system).
-- **C++ to Python Bridge (`engine.cpp` & `example.py`):** We saved the data required for analysis like thread no, matrix size, block_size, Type, residuals, and such related parameters into an initializer list, which is returned and then wrapped in a 2D vector (3D across runs in Python) for all subruns in a single run across all stages via pybind11, alongside `find_finan_processed` for direct portfolio weight computation.
+- **C++ to Python Bridge (`engine.cpp` & `example.py`):** We saved the data required for analysis like thread no, matrix size, block_size, Type, residuals, and such related parameters into an initializer list, which is returned and then wrapped in a 2D vector (3D across runs in Python) for all subruns in a single run across all stages via pybind11, alongside `find_finan_preprocessed` for direct portfolio weight computation.
 
 ---
 
@@ -110,8 +110,6 @@ This is a high-performance C++20 Markowitz portfolio optimization engine, built 
 2. **Run the Portfolio Solver from Python (`example.py`):**
    ```bash
    python example.py
-   # Or pass your own N x M CSV asset return matrix:
-   python example.py path/to/returns.csv
    ```
 3. **Run Benchmarks & Clean Data (Optional — cleaned CSVs are already included):**
    ```bash
